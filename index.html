@@ -3,145 +3,1517 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>解梦器 - 清理版</title>
+    <title>解梦器 - 互动版</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* 基础样式 */
+        :root {
+            --primary-color: #f8e8ff;
+            --secondary-color: #e6f3ff;
+            --accent-color: #d4a5ff;
+            --text-primary: #4a4a4a;
+            --text-secondary: #7a7a7a;
+            --text-light: #a0a0a0;
+            --white: #ffffff;
+            --success-color: #a8e6cf;
+            --warning-color: #ffd3a5;
+            --error-color: #ffaaa5;
+            --shadow-soft: 0 4px 20px rgba(212, 165, 255, 0.15);
+            --shadow-medium: 0 8px 30px rgba(212, 165, 255, 0.2);
+            --radius-small: 12px;
+            --radius-medium: 16px;
+            --radius-large: 24px;
+            --font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: var(--font-family);
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 25%, #fecfef 50%, #a8edea 75%, #fed6e3 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            color: var(--text-primary);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 15% 25%, rgba(255, 182, 193, 0.4) 0%, transparent 40%),
+                radial-gradient(circle at 85% 15%, rgba(173, 216, 230, 0.4) 0%, transparent 45%),
+                radial-gradient(circle at 25% 75%, rgba(255, 218, 185, 0.4) 0%, transparent 35%),
+                radial-gradient(circle at 75% 85%, rgba(221, 160, 221, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 50% 30%, rgba(255, 240, 245, 0.3) 0%, transparent 60%),
+                radial-gradient(circle at 30% 60%, rgba(240, 248, 255, 0.3) 0%, transparent 55%),
+                radial-gradient(circle at 70% 40%, rgba(255, 228, 225, 0.3) 0%, transparent 45%),
+                radial-gradient(circle at 90% 70%, rgba(230, 230, 250, 0.3) 0%, transparent 40%),
+                radial-gradient(circle at 10% 90%, rgba(255, 192, 203, 0.3) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+            animation: bubbleFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes bubbleFloat {
+            0%, 100% {
+                transform: translateY(0px) scale(1);
+            }
+            25% {
+                transform: translateY(-10px) scale(1.02);
+            }
+            50% {
+                transform: translateY(-5px) scale(0.98);
+            }
+            75% {
+                transform: translateY(-15px) scale(1.01);
+            }
+        }
+
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* 主容器 */
+        .app-container {
+            max-width: 900px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* 头部 */
+        .app-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 20px 20px 10px 20px;
+            text-align: center;
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        /* 问题标题直接在解梦器下方 */
+        .page-question {
+            text-align: center;
+            padding: 10px 20px 20px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+
+        .page-question h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0 0 8px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .page-question p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        .app-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .title-icon {
+            font-size: 32px;
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* 问题容器 */
+        .question-container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: var(--radius-large);
+            padding: 20px 30px;
+            box-shadow: var(--shadow-medium);
+            backdrop-filter: blur(10px);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+            margin: 0 auto 30px auto;
+        }
+
+        .question-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .question-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        /* 梦境输入区域 */
+        .dream-input-container {
+            width: 100%;
+        }
+
+        .dream-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 20px;
+            border: 2px solid var(--accent-color);
+            border-radius: var(--radius-medium);
+            font-family: var(--font-family);
+            font-size: 16px;
+            color: var(--text-primary);
+            background: var(--white);
+            resize: vertical;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .dream-textarea:focus {
+            outline: none;
+            border-color: #b794f6;
+            box-shadow: 0 0 0 3px rgba(212, 165, 255, 0.2);
+        }
+
+        .dream-textarea::placeholder {
+            color: var(--text-light);
+        }
+
+        .char-count {
+            text-align: right;
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        /* 选项气泡容器 */
+        .options-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            align-content: space-around;
+            padding: 20px;
+        }
+
+        /* 选项气泡 */
+        .option-bubble {
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            width: 140px;
+            height: 140px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(15px);
+            z-index: 10;
+            margin: 10px;
+        }
+
+        /* 泡泡颜色 - 使用相对定位而不是绝对定位 */
+        .option-bubble:nth-child(1) {
+            background: rgba(255, 182, 193, 0.4);
+            border-color: rgba(255, 182, 193, 0.3);
+            animation: float1 4s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(2) {
+            background: rgba(173, 216, 230, 0.4);
+            border-color: rgba(173, 216, 230, 0.3);
+            animation: float2 5s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(3) {
+            background: rgba(255, 218, 185, 0.4);
+            border-color: rgba(255, 218, 185, 0.3);
+            animation: float3 3.5s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(4) {
+            background: rgba(221, 160, 221, 0.4);
+            border-color: rgba(221, 160, 221, 0.3);
+            animation: float4 4.5s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(5) {
+            background: rgba(255, 240, 245, 0.4);
+            border-color: rgba(255, 240, 245, 0.3);
+            animation: float5 3.8s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(6) {
+            background: rgba(240, 248, 255, 0.4);
+            border-color: rgba(240, 248, 255, 0.3);
+            animation: float6 4.2s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(7) {
+            background: rgba(255, 228, 225, 0.4);
+            border-color: rgba(255, 228, 225, 0.3);
+            animation: float7 3.7s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(8) {
+            background: rgba(230, 230, 250, 0.4);
+            border-color: rgba(230, 230, 250, 0.3);
+            animation: float8 4.8s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(9) {
+            background: rgba(255, 192, 203, 0.4);
+            border-color: rgba(255, 192, 203, 0.3);
+            animation: float9 3.3s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(10) {
+            background: rgba(176, 224, 230, 0.4);
+            border-color: rgba(176, 224, 230, 0.3);
+            animation: float10 4.1s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(11) {
+            background: rgba(255, 160, 122, 0.4);
+            border-color: rgba(255, 160, 122, 0.3);
+            animation: float11 3.9s ease-in-out infinite;
+        }
+
+        .option-bubble:nth-child(12) {
+            background: rgba(186, 85, 211, 0.4);
+            border-color: rgba(186, 85, 211, 0.3);
+            animation: float12 4.3s ease-in-out infinite;
+        }
+
+        /* 不同的漂浮动画 */
+        @keyframes float1 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(10px, -15px) rotate(2deg); }
+            50% { transform: translate(-5px, -10px) rotate(-1deg); }
+            75% { transform: translate(8px, -5px) rotate(1deg); }
+        }
+
+        @keyframes float2 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(-12px, -8px) rotate(-2deg); }
+            66% { transform: translate(6px, -12px) rotate(1deg); }
+        }
+
+        @keyframes float3 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-8px, -18px) rotate(-1.5deg); }
+        }
+
+        @keyframes float4 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-15px, -5px) rotate(1.5deg); }
+            75% { transform: translate(10px, -12px) rotate(-1deg); }
+        }
+
+        @keyframes float5 {
+            0%, 100% { transform: translateX(-50%) translateY(0) rotate(0deg); }
+            50% { transform: translateX(-50%) translateY(-15px) rotate(2deg); }
+        }
+
+        @keyframes float6 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            40% { transform: translate(12px, -10px) rotate(-2deg); }
+            80% { transform: translate(-8px, -6px) rotate(1deg); }
+        }
+
+        @keyframes float7 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            30% { transform: translate(-10px, -12px) rotate(1.5deg); }
+            70% { transform: translate(15px, -8px) rotate(-1deg); }
+        }
+
+        @keyframes float8 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(8px, -20px) rotate(-2deg); }
+        }
+
+        @keyframes float9 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-12px, -6px) rotate(1deg); }
+            75% { transform: translate(6px, -14px) rotate(-1.5deg); }
+        }
+
+        @keyframes float10 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(10px, -8px) rotate(-1deg); }
+            66% { transform: translate(-6px, -16px) rotate(2deg); }
+        }
+
+        @keyframes float11 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-14px, -10px) rotate(1.5deg); }
+        }
+
+        @keyframes float12 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            40% { transform: translate(8px, -12px) rotate(-1deg); }
+            80% { transform: translate(-10px, -8px) rotate(2deg); }
+        }
+
+        .option-bubble:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+            animation-play-state: paused;
+        }
+
+        .option-bubble.selected {
+            transform: scale(1.15);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+            animation-play-state: paused;
+            border-width: 4px;
+        }
+
+        .option-bubble::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .option-bubble:hover::before {
+            left: 100%;
+        }
+
+        .option-icon {
+            font-size: 30px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .option-text {
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+
+        /* 继续按钮容器 */
+        .continue-btn-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        /* 继续按钮 */
+        .continue-btn {
+            background: linear-gradient(135deg, var(--accent-color), #b794f6);
+            color: var(--white);
+            border: none;
+            padding: 16px 32px;
+            border-radius: var(--radius-medium);
+            font-size: 18px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-soft);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .continue-btn.enabled {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .continue-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        /* 加载和错误提示 */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(248, 232, 255, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .loading-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .loading-content {
+            text-align: center;
+            color: var(--text-primary);
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(212, 165, 255, 0.3);
+            border-top: 4px solid var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 24px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 18px;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        /* 结果显示 */
+        .result-container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: var(--radius-large);
+            padding: 40px;
+            box-shadow: var(--shadow-medium);
+            backdrop-filter: blur(10px);
+            max-width: 700px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .result-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .result-content {
+            font-size: 16px;
+            line-height: 1.8;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+        }
+
+        /* 重新开始按钮 */
+        .restart-btn {
+            background: linear-gradient(135deg, #a8e6cf, #81c784);
+            color: var(--white);
+            border: none;
+            padding: 16px 32px;
+            border-radius: var(--radius-medium);
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-soft);
+            margin-top: 20px;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 20px 16px;
+            }
+            
+            .question-container {
+                padding: 24px;
+            }
+            
+            .options-container {
+                gap: 12px;
+            }
+            
+            .option-bubble {
+                min-width: 120px;
+                padding: 16px 20px;
+            }
+            
+            .step-indicator {
+                gap: 12px;
+                padding: 16px;
+            }
+            
+            .step {
+                min-width: 60px;
+            }
+            
+            .step-label {
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .options-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .option-bubble {
+                width: 100%;
+                max-width: 280px;
+            }
+        }
+
+        /* 选项页面的问题容器 - 更小更简洁 */
+        .step-content:not(#dreamStep):not(#resultStep) .question-container {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: var(--radius-medium);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            text-align: center;
+            max-width: 300px;
+            width: 100%;
+            margin: 0 auto 20px auto;
+        }
+
+        .step-content:not(#dreamStep):not(#resultStep) .question-title {
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .step-content:not(#dreamStep):not(#resultStep) .question-subtitle {
+            font-size: 13px;
+            margin-bottom: 0;
+        }
+
+        /* 隐藏元素 */
+        .hidden {
+            display: none !important;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
 </head>
 <body>
     <div class="app-container">
+        <!-- 头部 -->
         <header class="app-header">
-            <div class="header-content">
-                <h1 class="app-title">
-                    <span class="title-icon">🌙</span>
-                    解梦器 (清理版)
-                </h1>
-                <button class="settings-btn" id="settingsBtn">
-                    <span class="settings-icon">⚙️</span>
-                    设置
-                </button>
-            </div>
+            <h1 class="app-title">
+                <span class="title-icon">🌙</span>
+                解梦器
+            </h1>
         </header>
 
-        <div class="settings-panel" id="settingsPanel">
-            <div class="settings-content">
-                <h2>API 配置</h2>
-                <form class="settings-form" id="settingsForm">
-                    <div class="form-group">
-                        <label for="apiUrl">API 地址</label>
-                        <input type="url" id="apiUrl" name="apiUrl" value="https://open.bigmodel.cn/api/paas/v4/chat/completions" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="apiKey">API 密钥</label>
-                        <input type="password" id="apiKey" name="apiKey" value="bf77032a86d744ddac86ec34c08ec4c3.AUJ1dVBfTIaVIxoY" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="modelName">模型名称</label>
-                        <input type="text" id="modelName" name="modelName" value="glm-4" required>
-                    </div>
-                    <div class="form-actions">
-                        <button type="submit" class="save-btn">保存配置</button>
-                        <button type="button" class="cancel-btn" id="cancelBtn">取消</button>
-                    </div>
-                </form>
-            </div>
+        <!-- 页面问题标题 -->
+        <div class="page-question" id="pageQuestion">
+            <h2 id="pageQuestionTitle">
+                <span>✨</span>
+                请描述你的梦境
+            </h2>
+            <p id="pageQuestionSubtitle">
+                请详细描述你的梦境内容，这样我能为你提供更准确的解释
+            </p>
         </div>
 
+        <!-- 主内容区域 -->
         <main class="main-content">
-            <div class="chat-container" id="chatContainer">
-                <div class="chat-messages" id="chatMessages">
-                    <div class="message system-message">
-                        <div class="message-content">
-                            <div class="message-text">
-                                <span class="welcome-icon">✨</span>
-                                欢迎来到解梦器！我是你的温柔解梦师，准备为你解读梦境的奥秘。
-                                <br><br>
-                                请告诉我你的梦境，让我们一起探索它的含义吧～
-                            </div>
-                        </div>
+            <!-- 梦境输入步骤 -->
+            <div class="step-content" id="dreamStep">
+                <div class="question-container">
+                    <h2 class="question-title">
+                        <span>✨</span>
+                        请描述你的梦境
+                    </h2>
+                    <p class="question-subtitle">
+                        请详细描述你的梦境内容，这样我能为你提供更准确的解释
+                    </p>
+                    <div class="dream-input-container">
+                        <textarea 
+                            id="dreamInput" 
+                            class="dream-textarea" 
+                            placeholder="请在这里描述你的梦境..."
+                            maxlength="1000"
+                        ></textarea>
+                        <div class="char-count" id="charCount">0/1000</div>
                     </div>
-                </div>
-                
-                <div class="chat-input-container">
-                    <div class="input-wrapper">
-                        <textarea id="messageInput" class="message-input" placeholder="请描述你的梦境..." rows="3" maxlength="1000"></textarea>
-                        <button class="send-btn" id="sendBtn">
-                            <span class="send-icon">💫</span>
-                            发送
-                        </button>
-                    </div>
-                    <div class="input-hint">
-                        <span class="char-count" id="charCount">0/1000</span>
-                    </div>
+                    <button class="continue-btn" id="dreamContinueBtn">继续</button>
                 </div>
             </div>
 
-            <div class="step-indicator" id="stepIndicator">
-                <div class="step active" data-step="dream">
-                    <span class="step-number">1</span>
-                    <span class="step-label">梦境描述</span>
+            <!-- 年龄选择步骤 -->
+            <div class="step-content hidden" id="ageStep">
+                <div class="question-container">
+                    <h2 class="question-title">
+                        <span>👤</span>
+                        请选择你的年龄范围
+                    </h2>
+                    <p class="question-subtitle">
+                        了解你的年龄有助于提供更个性化的解梦
+                    </p>
                 </div>
-                <div class="step" data-step="identity">
-                    <span class="step-number">2</span>
-                    <span class="step-label">身份信息</span>
+                <div class="options-container">
+                    <div class="option-bubble" data-value="18-25岁">
+                        <span class="option-icon">🌱</span>
+                        <span class="option-text">18-25岁</span>
+                    </div>
+                    <div class="option-bubble" data-value="26-35岁">
+                        <span class="option-icon">🌿</span>
+                        <span class="option-text">26-35岁</span>
+                    </div>
+                    <div class="option-bubble" data-value="36-45岁">
+                        <span class="option-icon">🌳</span>
+                        <span class="option-text">36-45岁</span>
+                    </div>
+                    <div class="option-bubble" data-value="46-60岁">
+                        <span class="option-icon">🍂</span>
+                        <span class="option-text">46-60岁</span>
+                    </div>
+                    <div class="option-bubble" data-value="60岁以上">
+                        <span class="option-icon">🌰</span>
+                        <span class="option-text">60岁以上</span>
+                    </div>
                 </div>
-                <div class="step" data-step="zodiac">
-                    <span class="step-number">3</span>
-                    <span class="step-label">生肖星座</span>
+                <div class="continue-btn-container">
+                    <button class="continue-btn" id="ageContinueBtn">继续</button>
                 </div>
-                <div class="step" data-step="interpretation">
-                    <span class="step-number">4</span>
-                    <span class="step-label">解梦结果</span>
+            </div>
+
+            <!-- 性别选择步骤 -->
+            <div class="step-content hidden" id="genderStep">
+                <div class="question-container">
+                    <h2 class="question-title">
+                        <span>⚧️</span>
+                        请选择你的性别
+                    </h2>
+                    <p class="question-subtitle">
+                        性别信息有助于提供更贴合的解梦分析
+                    </p>
                 </div>
+                <div class="options-container">
+                    <div class="option-bubble" data-value="男性">
+                        <span class="option-icon">👨</span>
+                        <span class="option-text">男性</span>
+                    </div>
+                    <div class="option-bubble" data-value="女性">
+                        <span class="option-icon">👩</span>
+                        <span class="option-text">女性</span>
+                    </div>
+                    <div class="option-bubble" data-value="其他">
+                        <span class="option-icon">🌈</span>
+                        <span class="option-text">其他</span>
+                    </div>
+                </div>
+                <div class="continue-btn-container">
+                    <button class="continue-btn" id="genderContinueBtn">继续</button>
+                </div>
+            </div>
+
+            <!-- 职业选择步骤 -->
+            <div class="step-content hidden" id="occupationStep">
+                <div class="question-container">
+                    <h2 class="question-title">
+                        <span>💼</span>
+                        请选择你的职业类型
+                    </h2>
+                    <p class="question-subtitle">
+                        职业背景能帮助我更好地理解你的生活状态
+                    </p>
+                </div>
+                <div class="options-container">
+                    <div class="option-bubble" data-value="学生">
+                        <span class="option-icon">📚</span>
+                        <span class="option-text">学生</span>
+                    </div>
+                    <div class="option-bubble" data-value="上班族">
+                        <span class="option-icon">💻</span>
+                        <span class="option-text">上班族</span>
+                    </div>
+                    <div class="option-bubble" data-value="自由职业">
+                        <span class="option-icon">🎨</span>
+                        <span class="option-text">自由职业</span>
+                    </div>
+                    <div class="option-bubble" data-value="退休">
+                        <span class="option-icon">🌅</span>
+                        <span class="option-text">退休</span>
+                    </div>
+                    <div class="option-bubble" data-value="其他">
+                        <span class="option-icon">🔧</span>
+                        <span class="option-text">其他</span>
+                    </div>
+                </div>
+                <div class="continue-btn-container">
+                    <button class="continue-btn" id="occupationContinueBtn">继续</button>
+                </div>
+            </div>
+
+            <!-- 生肖选择步骤 -->
+            <div class="step-content hidden" id="zodiacStep">
+                <div class="question-container">
+                    <h2 class="question-title">
+                        <span>🐲</span>
+                        请选择你的生肖
+                    </h2>
+                    <p class="question-subtitle">
+                        生肖信息有助于提供更具文化特色的解梦
+                    </p>
+                </div>
+                <div class="options-container">
+                    <div class="option-bubble" data-value="鼠">
+                        <span class="option-icon">🐭</span>
+                        <span class="option-text">鼠</span>
+                    </div>
+                    <div class="option-bubble" data-value="牛">
+                        <span class="option-icon">🐮</span>
+                        <span class="option-text">牛</span>
+                    </div>
+                    <div class="option-bubble" data-value="虎">
+                        <span class="option-icon">🐯</span>
+                        <span class="option-text">虎</span>
+                    </div>
+                    <div class="option-bubble" data-value="兔">
+                        <span class="option-icon">🐰</span>
+                        <span class="option-text">兔</span>
+                    </div>
+                    <div class="option-bubble" data-value="龙">
+                        <span class="option-icon">🐲</span>
+                        <span class="option-text">龙</span>
+                    </div>
+                    <div class="option-bubble" data-value="蛇">
+                        <span class="option-icon">🐍</span>
+                        <span class="option-text">蛇</span>
+                    </div>
+                    <div class="option-bubble" data-value="马">
+                        <span class="option-icon">🐴</span>
+                        <span class="option-text">马</span>
+                    </div>
+                    <div class="option-bubble" data-value="羊">
+                        <span class="option-icon">🐑</span>
+                        <span class="option-text">羊</span>
+                    </div>
+                    <div class="option-bubble" data-value="猴">
+                        <span class="option-icon">🐵</span>
+                        <span class="option-text">猴</span>
+                    </div>
+                    <div class="option-bubble" data-value="鸡">
+                        <span class="option-icon">🐔</span>
+                        <span class="option-text">鸡</span>
+                    </div>
+                    <div class="option-bubble" data-value="狗">
+                        <span class="option-icon">🐶</span>
+                        <span class="option-text">狗</span>
+                    </div>
+                    <div class="option-bubble" data-value="猪">
+                        <span class="option-icon">🐷</span>
+                        <span class="option-text">猪</span>
+                    </div>
+                </div>
+                <div class="continue-btn-container">
+                    <button class="continue-btn" id="zodiacContinueBtn">继续</button>
+                </div>
+            </div>
+
+            <!-- 星座选择步骤 -->
+            <div class="step-content hidden" id="constellationStep">
+                <div class="question-container">
+                    <h2 class="question-title">
+                        <span>⭐</span>
+                        请选择你的星座
+                    </h2>
+                    <p class="question-subtitle">
+                        星座特质能为解梦增添更多个性化元素
+                    </p>
+                </div>
+                <div class="options-container">
+                    <div class="option-bubble" data-value="白羊座">
+                        <span class="option-icon">♈</span>
+                        <span class="option-text">白羊座</span>
+                    </div>
+                    <div class="option-bubble" data-value="金牛座">
+                        <span class="option-icon">♉</span>
+                        <span class="option-text">金牛座</span>
+                    </div>
+                    <div class="option-bubble" data-value="双子座">
+                        <span class="option-icon">♊</span>
+                        <span class="option-text">双子座</span>
+                    </div>
+                    <div class="option-bubble" data-value="巨蟹座">
+                        <span class="option-icon">♋</span>
+                        <span class="option-text">巨蟹座</span>
+                    </div>
+                    <div class="option-bubble" data-value="狮子座">
+                        <span class="option-icon">♌</span>
+                        <span class="option-text">狮子座</span>
+                    </div>
+                    <div class="option-bubble" data-value="处女座">
+                        <span class="option-icon">♍</span>
+                        <span class="option-text">处女座</span>
+                    </div>
+                    <div class="option-bubble" data-value="天秤座">
+                        <span class="option-icon">♎</span>
+                        <span class="option-text">天秤座</span>
+                    </div>
+                    <div class="option-bubble" data-value="天蝎座">
+                        <span class="option-icon">♏</span>
+                        <span class="option-text">天蝎座</span>
+                    </div>
+                    <div class="option-bubble" data-value="射手座">
+                        <span class="option-icon">♐</span>
+                        <span class="option-text">射手座</span>
+                    </div>
+                    <div class="option-bubble" data-value="摩羯座">
+                        <span class="option-icon">♑</span>
+                        <span class="option-text">摩羯座</span>
+                    </div>
+                    <div class="option-bubble" data-value="水瓶座">
+                        <span class="option-icon">♒</span>
+                        <span class="option-text">水瓶座</span>
+                    </div>
+                    <div class="option-bubble" data-value="双鱼座">
+                        <span class="option-icon">♓</span>
+                        <span class="option-text">双鱼座</span>
+                    </div>
+                </div>
+                <div class="continue-btn-container">
+                    <button class="continue-btn" id="constellationContinueBtn">继续</button>
+                </div>
+            </div>
+
+            <!-- 结果显示步骤 -->
+            <div class="step-content hidden" id="resultStep">
+                <div class="result-container">
+                    <h2 class="result-title">
+                        <span>🔮</span>
+                        你的专属解梦
+                    </h2>
+                    <div class="result-content" id="resultContent">
+                        <!-- 解梦结果将在这里显示 -->
+                    </div>
+                </div>
+                <button class="restart-btn" id="restartBtn">重新开始解梦</button>
             </div>
         </main>
 
+        <!-- 加载指示器 -->
         <div class="loading-overlay" id="loadingOverlay">
             <div class="loading-content">
                 <div class="loading-spinner"></div>
                 <p class="loading-text">正在为你解读梦境...</p>
             </div>
         </div>
-
-        <div class="error-toast" id="errorToast">
-            <span class="error-icon">⚠️</span>
-            <span class="error-message" id="errorMessage"></span>
-            <button class="error-close" id="errorClose">×</button>
-        </div>
     </div>
 
-    <script src="app.js"></script>
-    
     <script>
-        // 页面加载时清除旧配置
-        document.addEventListener('DOMContentLoaded', function() {
-            // 清除所有相关的本地存储
-            localStorage.removeItem('dream_interpreter_api_config');
-            localStorage.removeItem('dream_interpreter_session');
-            
-            console.log('已清除旧配置，将使用新的API密钥');
-            
-            // 显示清理成功提示
-            setTimeout(() => {
-                const toast = document.createElement('div');
-                toast.style.cssText = `
-                    position: fixed; 
-                    top: 20px; 
-                    right: 20px; 
-                    background: #4CAF50; 
-                    color: white; 
-                    padding: 15px 20px; 
-                    border-radius: 8px; 
-                    font-weight: 500; 
-                    z-index: 10000;
-                `;
-                toast.textContent = '🔄 配置已清理，使用最新API密钥';
-                document.body.appendChild(toast);
+        // 互动式解梦器应用
+        class InteractiveDreamApp {
+            constructor() {
+                this.currentStep = 0;
+                this.steps = ['dream', 'age', 'gender', 'occupation', 'zodiac', 'constellation', 'result'];
+                this.userData = {
+                    dreamText: '',
+                    ageRange: '',
+                    gender: '',
+                    occupation: '',
+                    zodiac: '',
+                    constellation: ''
+                };
                 
-                setTimeout(() => {
-                    toast.remove();
-                }, 3000);
-            }, 1000);
+                this.apiConfig = {
+                    apiUrl: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+                    apiKey: 'bf77032a86d744ddac86ec34c08ec4c3.AUJ1dVBfTIaVIxoY',
+                    modelName: 'glm-4'
+                };
+                
+                // 初始化 Supabase 客户端
+                this.supabaseClient = null;
+                this.initSupabase();
+                
+                this.init();
+            }
+            
+            initSupabase() {
+                const supabaseUrl = 'https://rkpanalelxmyrqzrfojc.supabase.co';
+                const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJrcGFuYWxlbHhteXJxenJmb2pjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzUyNzE4NzEsImV4cCI6MjA1MDg0Nzg3MX0.vE39pV6PXjb2OUfPUQAdsA_Au9sDxGi';
+                
+                try {
+                    this.supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+                    console.log('Supabase客户端初始化成功');
+                } catch (error) {
+                    console.error('Supabase初始化失败:', error);
+                }
+            }
+            
+            init() {
+                this.bindEvents();
+                this.updateCharCount();
+                this.updateDreamContinueBtn();
+                console.log('互动式解梦器初始化完成');
+            }
+            
+            bindEvents() {
+                // 梦境输入相关事件
+                const dreamInput = document.getElementById('dreamInput');
+                const dreamContinueBtn = document.getElementById('dreamContinueBtn');
+                
+                dreamInput.addEventListener('input', () => {
+                    this.updateCharCount();
+                    this.updateDreamContinueBtn();
+                });
+                
+                dreamContinueBtn.addEventListener('click', () => {
+                    this.handleDreamSubmit();
+                });
+                
+                // 选项气泡点击事件
+                document.addEventListener('click', (e) => {
+                    if (e.target.closest('.option-bubble')) {
+                        this.handleOptionSelect(e.target.closest('.option-bubble'));
+                    }
+                });
+                
+                // 继续按钮事件
+                document.getElementById('ageContinueBtn').addEventListener('click', () => this.nextStep());
+                document.getElementById('genderContinueBtn').addEventListener('click', () => this.nextStep());
+                document.getElementById('occupationContinueBtn').addEventListener('click', () => this.nextStep());
+                document.getElementById('zodiacContinueBtn').addEventListener('click', () => this.nextStep());
+                document.getElementById('constellationContinueBtn').addEventListener('click', () => this.generateInterpretation());
+                
+                // 重新开始按钮
+                document.getElementById('restartBtn').addEventListener('click', () => this.restart());
+            }
+            
+            updateCharCount() {
+                const dreamInput = document.getElementById('dreamInput');
+                const charCount = document.getElementById('charCount');
+                const length = dreamInput.value.length;
+                charCount.textContent = `${length}/1000`;
+            }
+            
+            updateDreamContinueBtn() {
+                const dreamInput = document.getElementById('dreamInput');
+                const continueBtn = document.getElementById('dreamContinueBtn');
+                const isValid = dreamInput.value.trim().length >= 10;
+                
+                if (isValid) {
+                    continueBtn.classList.add('enabled');
+                } else {
+                    continueBtn.classList.remove('enabled');
+                }
+            }
+            
+            handleDreamSubmit() {
+                const dreamInput = document.getElementById('dreamInput');
+                const dreamText = dreamInput.value.trim();
+                
+                if (dreamText.length < 10) {
+                    alert('请提供更详细的梦境描述（至少10个字符）');
+                    return;
+                }
+                
+                if (dreamText.length > 1000) {
+                    alert('梦境描述太长了，请简化一下内容（不超过1000字符）');
+                    return;
+                }
+                
+                this.userData.dreamText = dreamText;
+                this.nextStep();
+            }
+            
+            handleOptionSelect(bubble) {
+                const container = bubble.parentElement;
+                const continueBtn = container.parentElement.querySelector('.continue-btn');
+                
+                // 清除同组其他选项的选中状态
+                container.querySelectorAll('.option-bubble').forEach(b => {
+                    b.classList.remove('selected');
+                });
+                
+                // 选中当前选项
+                bubble.classList.add('selected');
+                
+                // 启用继续按钮
+                continueBtn.classList.add('enabled');
+                
+                // 获取泡泡的背景颜色并应用到页面背景
+                const bubbleStyle = window.getComputedStyle(bubble);
+                const bubbleColor = bubbleStyle.backgroundColor;
+                
+                // 提取RGB值并创建渐变背景
+                const rgbMatch = bubbleColor.match(/rgba?\(([^)]+)\)/);
+                if (rgbMatch) {
+                    const rgbValues = rgbMatch[1].split(',').map(v => v.trim());
+                    const r = rgbValues[0];
+                    const g = rgbValues[1];
+                    const b = rgbValues[2];
+                    
+                    // 创建基于选中泡泡颜色的渐变背景
+                    document.body.style.background = `
+                        linear-gradient(135deg, 
+                            rgba(${r}, ${g}, ${b}, 0.3) 0%, 
+                            rgba(${r}, ${g}, ${b}, 0.1) 50%, 
+                            rgba(${r}, ${g}, ${b}, 0.2) 100%)
+                    `;
+                }
+                
+                // 保存选择的值
+                const value = bubble.dataset.value;
+                const stepName = this.steps[this.currentStep];
+                
+                switch (stepName) {
+                    case 'age':
+                        this.userData.ageRange = value;
+                        break;
+                    case 'gender':
+                        this.userData.gender = value;
+                        break;
+                    case 'occupation':
+                        this.userData.occupation = value;
+                        break;
+                    case 'zodiac':
+                        this.userData.zodiac = value;
+                        break;
+                    case 'constellation':
+                        this.userData.constellation = value;
+                        break;
+                }
+                
+                console.log('选择了:', stepName, value);
+            }
+            
+            nextStep() {
+                // 验证当前步骤是否完成
+                if (!this.validateCurrentStep()) {
+                    return;
+                }
+                
+                // 隐藏当前步骤
+                this.hideCurrentStep();
+                
+                // 移动到下一步
+                this.currentStep++;
+                
+                // 显示下一步
+                this.showCurrentStep();
+                
+                // 更新步骤指示器已移除
+                // this.updateStepIndicator();
+            }
+            
+            validateCurrentStep() {
+                const stepName = this.steps[this.currentStep];
+                
+                switch (stepName) {
+                    case 'dream':
+                        return this.userData.dreamText.length >= 10;
+                    case 'age':
+                        return this.userData.ageRange !== '';
+                    case 'gender':
+                        return this.userData.gender !== '';
+                    case 'occupation':
+                        return this.userData.occupation !== '';
+                    case 'zodiac':
+                        return this.userData.zodiac !== '';
+                    case 'constellation':
+                        return this.userData.constellation !== '';
+                    default:
+                        return true;
+                }
+            }
+            
+            hideCurrentStep() {
+                const stepName = this.steps[this.currentStep];
+                const stepElement = document.getElementById(stepName + 'Step');
+                if (stepElement) {
+                    stepElement.classList.add('hidden');
+                }
+            }
+            
+            showCurrentStep() {
+                const stepName = this.steps[this.currentStep];
+                const stepElement = document.getElementById(stepName + 'Step');
+                if (stepElement) {
+                    stepElement.classList.remove('hidden');
+                }
+                
+                // 更新页面问题标题
+                this.updatePageQuestion();
+            }
+            
+            updatePageQuestion() {
+                const stepName = this.steps[this.currentStep];
+                const questionTitle = document.getElementById('pageQuestionTitle');
+                const questionSubtitle = document.getElementById('pageQuestionSubtitle');
+                
+                const questions = {
+                    'dream': {
+                        title: '<span>✨</span>请描述你的梦境',
+                        subtitle: '请详细描述你的梦境内容，这样我能为你提供更准确的解释'
+                    },
+                    'age': {
+                        title: '<span>👤</span>请选择你的年龄范围',
+                        subtitle: '了解你的年龄有助于提供更个性化的解梦'
+                    },
+                    'gender': {
+                        title: '<span>⚧️</span>请选择你的性别',
+                        subtitle: '性别信息有助于提供更贴合的解梦分析'
+                    },
+                    'occupation': {
+                        title: '<span>💼</span>请选择你的职业类型',
+                        subtitle: '职业背景能帮助我更好地理解你的生活状态'
+                    },
+                    'zodiac': {
+                        title: '<span>🐲</span>请选择你的生肖',
+                        subtitle: '生肖信息有助于提供更具文化特色的解梦'
+                    },
+                    'constellation': {
+                        title: '<span>⭐</span>请选择你的星座',
+                        subtitle: '星座特质能为解梦增添更多个性化元素'
+                    },
+                    'result': {
+                        title: '<span>🔮</span>你的专属解梦',
+                        subtitle: '基于你的个人信息为你定制的梦境解读'
+                    }
+                };
+                
+                if (questions[stepName]) {
+                    questionTitle.innerHTML = questions[stepName].title;
+                    questionSubtitle.textContent = questions[stepName].subtitle;
+                }
+            }
+            
+            // updateStepIndicator方法已移除，因为不再使用步骤指示器
+            // updateStepIndicator() {
+            //     const steps = document.querySelectorAll('.step');
+            //     steps.forEach((step, index) => {
+            //         if (index <= this.currentStep) {
+            //             step.classList.add('active');
+            //         } else {
+            //             step.classList.remove('active');
+            //         }
+            //     });
+            // }
+            
+            async generateInterpretation() {
+                try {
+                    this.showLoading();
+                    
+                    const prompt = this.formatPrompt();
+                    console.log('生成解梦，用户数据:', this.userData);
+                    
+                    let interpretation;
+                    try {
+                        interpretation = await this.callAIAPI(prompt);
+                    } catch (apiError) {
+                        console.error('AI API调用失败:', apiError);
+                        
+                        // 如果API调用失败，提供一个备用的解梦
+                        interpretation = this.generateFallbackInterpretation();
+                        
+                        // 显示警告信息
+                        alert('⚠️ AI服务暂时不可用，为你提供基础解梦分析');
+                    }
+                    
+                    this.hideLoading();
+                    this.showResult(interpretation);
+                    
+                    // 保存用户档案到数据库
+                    await this.saveUserProfile();
+                    
+                } catch (error) {
+                    this.hideLoading();
+                    console.error('生成解梦失败:', error);
+                    alert('生成解梦失败，请重试');
+                }
+            }
+            
+            async saveUserProfile() {
+                if (!this.supabaseClient) {
+                    return;
+                }
+                
+                try {
+                    const userSession = this.getUserSession();
+                    const { data, error } = await this.supabaseClient
+                        .from('user_profiles')
+                        .upsert({
+                            user_session: userSession,
+                            age_range: this.userData.ageRange,
+                            gender: this.userData.gender,
+                            occupation: this.userData.occupation,
+                            chinese_zodiac: this.userData.zodiac,
+                            zodiac_sign: this.userData.constellation,
+                            dream_text: this.userData.dreamText
+                        });
+                    
+                    if (error) {
+                        console.error('保存用户档案失败:', error);
+                    } else {
+                        console.log('用户档案已保存');
+                    }
+                } catch (error) {
+                    console.error('保存用户档案失败:', error);
+                }
+            }
+            
+            getUserSession() {
+                let sessionId = localStorage.getItem('dream_interpreter_session');
+                if (!sessionId) {
+                    sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                    localStorage.setItem('dream_interpreter_session', sessionId);
+                }
+                return sessionId;
+            }
+            
+            formatPrompt() {
+                return `请为以下用户提供温柔治愈的梦境解释：
+
+【梦境描述】
+${this.userData.dreamText}
+
+【用户信息】
+年龄范围：${this.userData.ageRange}
+性别：${this.userData.gender}
+职业：${this.userData.occupation}
+生肖：${this.userData.zodiac}
+星座：${this.userData.constellation}
+
+【解梦要求】
+1. 请用温柔、关怀的语言风格
+2. 结合用户的个人信息提供个性化解释
+3. 注重情绪价值，给予心理支持
+4. 避免迷信内容，基于心理学角度分析
+5. 在结尾提供2-3条实用的生活建议
+6. 整体回复控制在300-500字
+
+请开始你的解梦：`;
+            }
+            
+            async callAIAPI(prompt) {
+                console.log('调用AI API，提示词:', prompt);
+                console.log('API配置:', this.apiConfig);
+                
+                try {
+                    const requestBody = {
+                        model: this.apiConfig.modelName,
+                        messages: [
+                            {
+                                role: 'system',
+                                content: '你是一个温柔治愈的解梦师，专注于提供情绪价值和实用建议，避免迷信内容。请用温柔、关怀的语言风格回复，并在结尾提供实用的生活建议。'
+                            },
+                            {
+                                role: 'user',
+                                content: prompt
+                            }
+                        ],
+                        temperature: 0.7,
+                        max_tokens: 1000
+                    };
+                    
+                    console.log('请求体:', JSON.stringify(requestBody, null, 2));
+                    
+                    const response = await fetch(this.apiConfig.apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${this.apiConfig.apiKey}`
+                        },
+                        body: JSON.stringify(requestBody)
+                    });
+                    
+                    console.log('API响应状态:', response.status);
+                    console.log('API响应头:', [...response.headers.entries()]);
+                    
+                    const responseText = await response.text();
+                    console.log('API响应原文:', responseText);
+                    
+                    if (!response.ok) {
+                        console.error('API错误响应:', responseText);
+                        throw new Error(`API请求失败: ${response.status} - ${responseText}`);
+                    }
+                    
+                    const data = JSON.parse(responseText);
+                    console.log('API响应数据:', data);
+                    
+                    // 智谱AI的响应格式
+                    if (data.choices && data.choices[0] && data.choices[0].message) {
+                        return data.choices[0].message.content;
+                    } else {
+                        console.error('API响应格式不正确:', data);
+                        throw new Error('API响应格式不正确');
+                    }
+                } catch (error) {
+                    console.error('API调用失败:', error);
+                    throw error;
+                }
+            }
+            
+            generateFallbackInterpretation() {
+                const { dreamText, ageRange, gender, occupation, zodiac, constellation } = this.userData;
+                
+                let interpretation = `亲爱的朋友，根据你的梦境描述，我为你提供以下解读：\n\n`;
+                
+                // 根据梦境内容提供基础分析
+                if (dreamText.includes('飞') || dreamText.includes('天空')) {
+                    interpretation += `🕊️ **自由渴望**：梦见飞翔通常代表对自由的渴望和突破束缚的愿望。`;
+                } else if (dreamText.includes('水') || dreamText.includes('海') || dreamText.includes('河')) {
+                    interpretation += `🌊 **情感流动**：水在梦中往往象征情感和潜意识，可能反映你内心的情感状态。`;
+                } else if (dreamText.includes('追') || dreamText.includes('跑')) {
+                    interpretation += `🏃 **压力释放**：被追赶的梦境可能反映现实中的压力，建议适当放松。`;
+                } else {
+                    interpretation += `💭 **内心映射**：你的梦境反映了内心的某种状态或愿望。`;
+                }
+                
+                interpretation += `\n\n`;
+                
+                // 根据个人信息提供建议
+                if (occupation === '学生') {
+                    interpretation += `📚 **学习建议**：作为学生，建议保持学习与休息的平衡。`;
+                } else if (occupation === '上班族') {
+                    interpretation += `💼 **工作建议**：工作之余，记得给自己一些放松的时间。`;
+                }
+                
+                interpretation += `\n\n🌟 **生活建议**：\n`;
+                interpretation += `1. 保持积极乐观的心态\n`;
+                interpretation += `2. 适当进行运动和放松\n`;
+                interpretation += `3. 与亲友分享你的感受\n\n`;
+                interpretation += `愿你的每一天都充满阳光与希望！✨`;
+                
+                return interpretation;
+            }
+            
+            showResult(interpretation) {
+                // 隐藏当前步骤
+                this.hideCurrentStep();
+                
+                // 移动到结果步骤
+                this.currentStep = this.steps.length - 1;
+                
+                // 显示结果
+                document.getElementById('resultContent').textContent = interpretation;
+                this.showCurrentStep();
+                
+                // 更新步骤指示器已移除
+                // this.updateStepIndicator();
+            }
+            
+            showLoading() {
+                document.getElementById('loadingOverlay').classList.add('show');
+            }
+            
+            hideLoading() {
+                document.getElementById('loadingOverlay').classList.remove('show');
+            }
+            
+            restart() {
+                // 重置数据
+                this.currentStep = 0;
+                this.userData = {
+                    dreamText: '',
+                    ageRange: '',
+                    gender: '',
+                    occupation: '',
+                    zodiac: '',
+                    constellation: ''
+                };
+                
+                // 隐藏所有步骤
+                document.querySelectorAll('.step-content').forEach(step => {
+                    step.classList.add('hidden');
+                });
+                
+                // 显示第一步
+                document.getElementById('dreamStep').classList.remove('hidden');
+                
+                // 重置表单
+                document.getElementById('dreamInput').value = '';
+                this.updateCharCount();
+                this.updateDreamContinueBtn();
+                
+                // 清除所有选择
+                document.querySelectorAll('.option-bubble').forEach(bubble => {
+                    bubble.classList.remove('selected');
+                });
+                
+                document.querySelectorAll('.continue-btn').forEach(btn => {
+                    btn.classList.remove('enabled');
+                });
+                
+                // 更新步骤指示器已移除
+                // this.updateStepIndicator();
+                
+                console.log('应用已重置');
+            }
+        }
+        
+        // 启动应用
+        document.addEventListener('DOMContentLoaded', () => {
+            window.dreamApp = new InteractiveDreamApp();
         });
     </script>
 </body>

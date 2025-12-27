@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>解梦器 - 清理版</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="title-icon">🌙</span>
+                    解梦器 (清理版)
+                </h1>
+                <button class="settings-btn" id="settingsBtn">
+                    <span class="settings-icon">⚙️</span>
+                    设置
+                </button>
+            </div>
+        </header>
+
+        <div class="settings-panel" id="settingsPanel">
+            <div class="settings-content">
+                <h2>API 配置</h2>
+                <form class="settings-form" id="settingsForm">
+                    <div class="form-group">
+                        <label for="apiUrl">API 地址</label>
+                        <input type="url" id="apiUrl" name="apiUrl" value="https://open.bigmodel.cn/api/paas/v4/chat/completions" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="apiKey">API 密钥</label>
+                        <input type="password" id="apiKey" name="apiKey" value="bf77032a86d744ddac86ec34c08ec4c3.AUJ1dVBfTIaVIxoY" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="modelName">模型名称</label>
+                        <input type="text" id="modelName" name="modelName" value="glm-4" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="save-btn">保存配置</button>
+                        <button type="button" class="cancel-btn" id="cancelBtn">取消</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <div class="chat-container" id="chatContainer">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message system-message">
+                        <div class="message-content">
+                            <div class="message-text">
+                                <span class="welcome-icon">✨</span>
+                                欢迎来到解梦器！我是你的温柔解梦师，准备为你解读梦境的奥秘。
+                                <br><br>
+                                请告诉我你的梦境，让我们一起探索它的含义吧～
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chat-input-container">
+                    <div class="input-wrapper">
+                        <textarea id="messageInput" class="message-input" placeholder="请描述你的梦境..." rows="3" maxlength="1000"></textarea>
+                        <button class="send-btn" id="sendBtn">
+                            <span class="send-icon">💫</span>
+                            发送
+                        </button>
+                    </div>
+                    <div class="input-hint">
+                        <span class="char-count" id="charCount">0/1000</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-indicator" id="stepIndicator">
+                <div class="step active" data-step="dream">
+                    <span class="step-number">1</span>
+                    <span class="step-label">梦境描述</span>
+                </div>
+                <div class="step" data-step="identity">
+                    <span class="step-number">2</span>
+                    <span class="step-label">身份信息</span>
+                </div>
+                <div class="step" data-step="zodiac">
+                    <span class="step-number">3</span>
+                    <span class="step-label">生肖星座</span>
+                </div>
+                <div class="step" data-step="interpretation">
+                    <span class="step-number">4</span>
+                    <span class="step-label">解梦结果</span>
+                </div>
+            </div>
+        </main>
+
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-content">
+                <div class="loading-spinner"></div>
+                <p class="loading-text">正在为你解读梦境...</p>
+            </div>
+        </div>
+
+        <div class="error-toast" id="errorToast">
+            <span class="error-icon">⚠️</span>
+            <span class="error-message" id="errorMessage"></span>
+            <button class="error-close" id="errorClose">×</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    
+    <script>
+        // 页面加载时清除旧配置
+        document.addEventListener('DOMContentLoaded', function() {
+            // 清除所有相关的本地存储
+            localStorage.removeItem('dream_interpreter_api_config');
+            localStorage.removeItem('dream_interpreter_session');
+            
+            console.log('已清除旧配置，将使用新的API密钥');
+            
+            // 显示清理成功提示
+            setTimeout(() => {
+                const toast = document.createElement('div');
+                toast.style.cssText = `
+                    position: fixed; 
+                    top: 20px; 
+                    right: 20px; 
+                    background: #4CAF50; 
+                    color: white; 
+                    padding: 15px 20px; 
+                    border-radius: 8px; 
+                    font-weight: 500; 
+                    z-index: 10000;
+                `;
+                toast.textContent = '🔄 配置已清理，使用最新API密钥';
+                document.body.appendChild(toast);
+                
+                setTimeout(() => {
+                    toast.remove();
+                }, 3000);
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
